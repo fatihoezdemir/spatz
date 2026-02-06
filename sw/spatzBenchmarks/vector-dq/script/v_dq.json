@@ -1,0 +1,12 @@
+// Copyright 2020 ETH Zurich and University of Bologna.
+// Solderpad Hardware License, Version 0.51, see LICENSE for details.
+// SPDX-License-Identifier: SHL-0.51
+
+// Parameters for  codebook based vector dequantization
+
+{
+    kernel: "VQ"
+    centroids: 256,
+    vector_len: 16,
+    prec: 16
+}
