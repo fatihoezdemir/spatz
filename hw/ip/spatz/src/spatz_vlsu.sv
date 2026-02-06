@@ -535,7 +535,7 @@ module spatz_vlsu
           default: index_value = vrf_rdata_i[1][8 * word_index +: 32];
         endcase
         if (mem_is_indexed_blk && port == 0) begin
-          $display("  → word_index=%0d index_value=%0d", word_index, index_value);
+          $display(" word_index=%0d index_value=%0d", word_index, index_value);
         end
 
         if (mem_is_indexed_blk) begin
@@ -796,7 +796,7 @@ module spatz_vlsu
       mem_counter_max[port]   = max_elements;
 
       if (mem_is_indexed_blk && port == 0 && mem_counter_q[port] == 0 && mem_spatz_req_valid) begin
-        $display("  → max_elements=%0d (vl=%0d)", max_elements, mem_spatz_req.vl);
+        $display("  max_elements=%0d (vl=%0d)", max_elements, mem_spatz_req.vl);
       end
 
   if (mem_is_indexed_blk) begin
@@ -835,10 +835,10 @@ module spatz_vlsu
         blk_mask = (vlen_t'(1) << blk_log2) - 1;
         blk_elem_off = data_elem_idx & blk_mask;
 
-        // Word-granular: how many elements per MemDataWidthB beat?
+        //  how many elements per MemDataWidthB beat?
         elems_per_beat = MemDataWidthB >> mem_spatz_req.vtype.vsew;
 
-        // Is this the last beat of the block (or would next beat exceed block)?
+        // Is this the last beat of the block ?
         last_beat_in_block = (blk_elem_off + elems_per_beat) >= blk_len;
 
         // Advance index only on last beat of block
