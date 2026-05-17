@@ -60,6 +60,15 @@ macro(add_spatz_test_threeParam_dq name file param1 param2 param3)
            SNRT_NFPU_PER_CORE=${SNRT_NFPU_PER_CORE})
 endmacro()
 
+macro(add_spatz_test_threeParam_dq_shared name file data_dir param1 param2 param3)
+  set(target_name ${name}_M${param1}_N${param2}_K${param3})
+  add_snitch_test(${target_name} ${file})
+  target_link_libraries(test-${SNITCH_TEST_PREFIX}${target_name} benchmark ${SNITCH_RUNTIME})
+  target_compile_definitions(test-${SNITCH_TEST_PREFIX}${target_name}
+    PUBLIC DATAHEADER="${data_dir}/data_dq_${param1}_${param2}_${param3}.h"
+           SNRT_NFPU_PER_CORE=${SNRT_NFPU_PER_CORE})
+endmacro()
+
 # Benchmark library
 add_library(benchmark benchmark/benchmark.c)
 
@@ -68,6 +77,8 @@ add_library(dp-fmatmul  dp-fmatmul/kernel/dp-fmatmul.c)
 add_library(sp-fmatmul  sp-fmatmul/kernel/sp-fmatmul.c)
 add_library(hp-fmatmul  hp-fmatmul/kernel/hp-fmatmul.c)
 add_library(hp-dqmatmul hp-dqmatmul/kernel/hp-dqmatmul.c)
+add_library(hp-dqmatmul-baseline hp-dqmatmul-baseline/kernel/hp-dqmatmul-baseline.c)
+
 
 add_library(widening-hp-fmatmul widening-hp-fmatmul/kernel/widening-fmatmul.c)
 add_library(widening-bp-fmatmul widening-bp-fmatmul/kernel/widening-fmatmul.c)
@@ -133,3 +144,7 @@ add_spatz_test_twoParam(sp-fft sp-fft/main.c 512 2)
 add_spatz_test_threeParam_dq(hp-dqmatmul hp-dqmatmul/main.c 32 32 32)
 add_spatz_test_threeParam_dq(hp-dqmatmul hp-dqmatmul/main.c 32 128 32)
 add_spatz_test_threeParam_dq(hp-dqmatmul hp-dqmatmul/main.c 128 128 128)
+
+add_spatz_test_threeParam_dq_shared(hp-dqmatmul-baseline hp-dqmatmul-baseline/main.c ../hp-dqmatmul/data 32 32 32)
+add_spatz_test_threeParam_dq_shared(hp-dqmatmul-baseline hp-dqmatmul-baseline/main.c ../hp-dqmatmul/data 32 128 32)
+add_spatz_test_threeParam_dq_shared(hp-dqmatmul-baseline hp-dqmatmul-baseline/main.c ../hp-dqmatmul/data 128 128 128)
