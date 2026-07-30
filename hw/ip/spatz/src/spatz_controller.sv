@@ -76,10 +76,16 @@ module spatz_controller
   // CSR registers
   vlen_t  vstart_d, vstart_q;
   vlen_t  vl_d, vl_q;
+`ifdef ENABLE_VLXBLK
+  vlen_t  blk_len_d, blk_len_q;
+`endif
   vtype_t vtype_d, vtype_q;
 
   `FF(vstart_q, vstart_d, '0)
   `FF(vl_q, vl_d, '0)
+`ifdef ENABLE_VLXBLK
+  `FF(blk_len_q, blk_len_d, vlen_t'(8))
+`endif
   `FF(vtype_q, vtype_d, '{vill: 1'b1, vsew: EW_8, vlmul: LMUL_1, default: '0})
 
   always_comb begin : proc_vcsr
@@ -87,6 +93,9 @@ module spatz_controller
 
     vstart_d = vstart_q;
     vl_d     = vl_q;
+`ifdef ENABLE_VLXBLK
+    blk_len_d = blk_len_q;
+`endif
     vtype_d  = vtype_q;
 
     if (spatz_req_valid) begin
@@ -144,6 +153,11 @@ module spatz_controller
           end
         end
       end // spatz_req.op == VCFG
+
+`ifdef ENABLE_VLXBLK
+      if (spatz_req.op == VSETBLKLEN)
+        blk_len_d = vlen_t'(spatz_req.rs1);
+`endif
     end // spatz_req_valid
   end
 
@@ -426,6 +440,10 @@ module spatz_controller
           // Overwrite vl and vstart in request (preserve vtype with vsew)
           spatz_req.vl     = vl_q;
           spatz_req.vstart = vstart_q;
+`ifdef ENABLE_VLXBLK
+          if (spatz_req.op == VLXBLK)
+            spatz_req.op_mem.blk_len = blk_len_q;
+`endif
         end
 
         SLD: begin
@@ -576,7 +594,7 @@ module spatz_controller
         end
         rsp_d.id    = spatz_req.rd;
         rsp_valid_d = 1'b1;
-      end else begin
+      end else if (spatz_req.op == VCFG) begin
         // Change configuration and send back vl
         rsp_d.id    = spatz_req.rd;
         rsp_d.data  = elen_t'(vl_d);

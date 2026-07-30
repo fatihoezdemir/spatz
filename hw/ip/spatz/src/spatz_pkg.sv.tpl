@@ -145,7 +145,7 @@ package spatz_pkg;
     // Store instructions
     VSE, VSSE, VSXE,
     // Config instruction
-    VCFG,
+    VCFG, VSETBLKLEN,
     // VCSR
     VCSR,
     // Floating point instructions
@@ -202,7 +202,7 @@ package spatz_pkg;
     logic vm;
     logic is_load;
     vew_e ew;
-    logic [2:0] blk_len;   // block length encoding
+    vlen_t blk_len;
   } op_mem_t;
 
   typedef struct packed {

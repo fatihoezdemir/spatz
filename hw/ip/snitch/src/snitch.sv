@@ -2543,6 +2543,17 @@ module snitch import snitch_pkg::*; import riscv_instr::*; #(
           illegal_inst = 1'b1;
         end
       end
+      riscv_instr::VSETBLKLEN: begin
+        if (RVV) begin
+          write_rd        = 1'b0;
+          uses_rd         = 1'b0;
+          acc_qvalid_o    = valid_instr;
+          opa_select      = Reg;
+          acc_register_rd = 1'b0;
+        end else begin
+          illegal_inst = 1'b1;
+        end
+      end
       riscv_instr::VLE8_V,
       riscv_instr::VLE16_V,
       riscv_instr::VLE32_V,
@@ -2556,16 +2567,8 @@ module snitch import snitch_pkg::*; import riscv_instr::*; #(
       riscv_instr::VLUXEI32_V,
       riscv_instr::VLUXEI64_V,
       riscv_instr::VLUXEI64_V,
-      riscv_instr::VLXBLK4EI8_V,
-      riscv_instr::VLXBLK4EI16_V,
-      riscv_instr::VLXBLK6EI8_V,
-      riscv_instr::VLXBLK6EI16_V,
-      riscv_instr::VLXBLK8EI8_V,
-      riscv_instr::VLXBLK8EI16_V,
-      riscv_instr::VLXBLK12EI8_V,
-      riscv_instr::VLXBLK12EI16_V,
-      riscv_instr::VLXBLK16EI8_V,
-      riscv_instr::VLXBLK16EI16_V: begin
+      riscv_instr::VLXBLKEI8_V,
+      riscv_instr::VLXBLKEI16_V: begin
         if (RVV) begin
           write_rd        = 1'b0;
           uses_rd         = 1'b0;

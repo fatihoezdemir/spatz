@@ -118,11 +118,11 @@ package spatz_pkg;
     // Slide instructions
     VSLIDEUP, VSLIDEDOWN,
     // Load instructions
-    VLE, VLSE, VLXE,
+    VLE, VLSE, VLXE, VLXBLK,
     // Store instructions
     VSE, VSSE, VSXE,
     // Config instruction
-    VCFG,
+    VCFG, VSETBLKLEN,
     // VCSR
     VCSR,
     // Floating point instructions

@@ -154,38 +154,6 @@ module spatz_decoder
               spatz_req.op_mem.ew  = spatz_req.vtype.vsew;
               spatz_req.vtype.vsew = decoder_req_i.vtype.vsew;
             end
-            // riscv_instr::VLXBLK4EI8_V,
-            // riscv_instr::VLXBLK4EI16_V,
-            // riscv_instr::VLXBLK6EI8_V,
-            // riscv_instr::VLXBLK6EI16_V,
-            // riscv_instr::VLXBLK8EI8_V,
-            // riscv_instr::VLXBLK8EI16_V,
-            // riscv_instr::VLXBLK12EI8_V,
-            // riscv_instr::VLXBLK12EI16_V,
-            // riscv_instr::VLXBLK16EI8_V,
-            // riscv_instr::VLXBLK16EI16_V: begin
-            //   spatz_req.op             = VLXBLK;
-            //   spatz_req.op_mem.is_load = 1'b1;
-            //   spatz_req.vd             = ls_vd;
-            //   spatz_req.use_vd         = 1'b1;
-            //   spatz_req.rs1            = decoder_req_i.rs1;
-            //   spatz_req.vs2            = ls_s2;
-            //   spatz_req.use_vs2        = 1'b1;
-
-            //  unique case (ls_nf)
-            //    3'd0: spatz_req.op_mem.blk_len = BLKLEN_4;
-            //    3'd1: spatz_req.op_mem.blk_len = BLKLEN_6;
-            //    3'd2: spatz_req.op_mem.blk_len = BLKLEN_8;
-            //    3'd3: spatz_req.op_mem.blk_len = BLKLEN_12;
-            //    3'd4: spatz_req.op_mem.blk_len = BLKLEN_16;
-            //    default: illegal_instr = 1'b1;
-            //  endcase
-
-            //   // Indexed block load: op_mem.ew = index width, vtype.vsew = data element width
-            //   spatz_req.op_mem.ew  = spatz_req.vtype.vsew;
-            //   spatz_req.vtype.vsew = decoder_req_i.vtype.vsew;
-
-            // end
             riscv_instr::VSE8_V,
             riscv_instr::VSE16_V,
             riscv_instr::VSE32_V,
@@ -238,21 +206,12 @@ module spatz_decoder
           endcase // decoder_req_i.instr
         end
 
-        riscv_instr::VLXBLK4EI8_V,
-        riscv_instr::VLXBLK4EI16_V,
-        riscv_instr::VLXBLK6EI8_V,
-        riscv_instr::VLXBLK6EI16_V,
-        riscv_instr::VLXBLK8EI8_V,
-        riscv_instr::VLXBLK8EI16_V,
-        riscv_instr::VLXBLK12EI8_V,
-        riscv_instr::VLXBLK12EI16_V,
-        riscv_instr::VLXBLK16EI8_V,
-        riscv_instr::VLXBLK16EI16_V: begin
+`ifdef ENABLE_VLXBLK
+        riscv_instr::VLXBLKEI8_V,
+        riscv_instr::VLXBLKEI16_V: begin
           automatic vreg_t blk_vd         = decoder_req_i.instr[11:7];
-          automatic vreg_t blk_rs1        = decoder_req_i.instr[19:15];
           automatic vreg_t blk_vs2        = decoder_req_i.instr[24:20];
           automatic logic [2:0] blk_width = decoder_req_i.instr[14:12];
-          automatic logic [6:0] blk_funct7 = decoder_req_i.instr[31:25];
 
           spatz_req.op             = VLXBLK;
           spatz_req.ex_unit        = LSU;
@@ -279,17 +238,14 @@ module spatz_decoder
           endcase
 
           spatz_req.vtype.vsew = decoder_req_i.vtype.vsew;
-
-          // Block length is encoded in funct7[31:25]
-          unique case (blk_funct7)
-            7'b0001000: spatz_req.op_mem.blk_len = BLKLEN_4;
-            7'b0001001: spatz_req.op_mem.blk_len = BLKLEN_6;
-            7'b0001010: spatz_req.op_mem.blk_len = BLKLEN_8;
-            7'b0001011: spatz_req.op_mem.blk_len = BLKLEN_12;
-            7'b0001100: spatz_req.op_mem.blk_len = BLKLEN_16;
-            default: illegal_instr = 1'b1;
-          endcase
         end
+
+        riscv_instr::VSETBLKLEN: begin
+          spatz_req.op      = VSETBLKLEN;
+          spatz_req.ex_unit = CON;
+          spatz_req.rs1     = decoder_req_i.rs1;
+        end
+`endif
 
         // Vector instruction
         riscv_instr::VADD_VV,

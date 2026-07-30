@@ -28,6 +28,11 @@ ifeq ($(BUF_FPU),1)
 	DEFS += -DBUF_FPU
 endif
 
+ENABLE_VLXBLK ?= 1
+ifeq ($(ENABLE_VLXBLK),1)
+	DEFS += -DENABLE_VLXBLK
+endif
+
 # Include Makefrag
 include $(ROOT)/util/Makefrag
 

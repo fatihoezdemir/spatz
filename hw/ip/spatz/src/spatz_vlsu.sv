@@ -129,7 +129,11 @@ module spatz_vlsu
 
   // Do we have an indexed block memory access
   logic mem_is_indexed_blk;
+`ifdef ENABLE_VLXBLK
   assign mem_is_indexed_blk =  (mem_spatz_req.op == VLXBLK);
+`else
+  assign mem_is_indexed_blk = 1'b0;
+`endif
 
   logic mem_is_indexed_any;
   assign mem_is_indexed_any = mem_is_indexed || mem_is_indexed_blk ;
@@ -448,8 +452,6 @@ module spatz_vlsu
     vlen_t data_elem_idx;
     vlen_t blk_idx;
     vlen_t blk_elem_off;
-    logic [2:0] blk_log2;
-    vlen_t blk_mask;
     // Pre-shuffling index offset
     typedef logic [int'(MAXEW)-1:0] maxew_t;
     maxew_t idx_offset;
@@ -466,32 +468,14 @@ module spatz_vlsu
       data_elem_idx   = '0;
       blk_idx         = '0;
       blk_elem_off    = '0;
-      blk_log2        = '0;
-      blk_mask        = '0;
       idx_offset_full = mem_idx_counter_q[port];
       idx_offset      = maxew_t'(idx_offset_full);
       data_index_width_diff = '0;
       word_index            = '0;
       if (mem_is_indexed_any) begin
         if (mem_is_indexed_blk) begin
-          unique case (mem_spatz_req.op_mem.blk_len)
-            BLKLEN_4: begin
-              blk_len  = vlen_t'(4);
-              blk_log2 = 3'd2;
-            end
-            BLKLEN_8: begin
-              blk_len  = vlen_t'(8);
-              blk_log2 = 3'd3;
-            end
-            BLKLEN_16: begin
-              blk_len  = vlen_t'(16);
-              blk_log2 = 3'd4;
-            end
-            default: begin
-              blk_len  = vlen_t'(1);
-              blk_log2 = 3'd0;
-            end
-          endcase
+          blk_len = mem_spatz_req.op_mem.blk_len == '0 ? vlen_t'(1) :
+                    mem_spatz_req.op_mem.blk_len;
 
           blk_bytes = blk_len << mem_spatz_req.vtype.vsew;
           // For indexed block loads, compute the global byte index before deriving the element and block indices.
@@ -499,9 +483,8 @@ module spatz_vlsu
             {mem_counter_q[port][$bits(vlen_t)-1:MAXEW] << $clog2(NrMemPorts),
              mem_counter_q[port][int'(MAXEW)-1:0]} + (port << MAXEW);
           data_elem_idx = data_byte_idx >> mem_spatz_req.vtype.vsew;
-          blk_mask = (vlen_t'(1) << blk_log2) - 1;
-          blk_idx = data_elem_idx >> blk_log2;
-          blk_elem_off = data_elem_idx & blk_mask;
+          blk_idx = data_elem_idx / blk_len;
+          blk_elem_off = data_elem_idx % blk_len;
           // Use the block index (in bytes) as the index pointer for VLXBLK.
           // One index per block, shared across ports.
           idx_offset_full = blk_idx << mem_spatz_req.op_mem.ew;
@@ -805,35 +788,16 @@ module spatz_vlsu
         vlen_t blk_elem_off;
         vlen_t data_elem_idx_start;
         vlen_t blk_idx_start;
-        logic [2:0] blk_log2;
-        vlen_t blk_mask;
         vlen_t elems_per_beat;
         logic last_beat_in_block;
 
-        unique case (mem_spatz_req.op_mem.blk_len)
-          BLKLEN_4: begin
-            blk_len  = vlen_t'(4);
-            blk_log2 = 3'd2;
-          end
-          BLKLEN_8: begin
-            blk_len  = vlen_t'(8);
-            blk_log2 = 3'd3; //log2 of 8
-          end
-          BLKLEN_16: begin
-            blk_len  = vlen_t'(16);
-            blk_log2 = 3'd4;
-          end
-          default: begin
-            blk_len  = vlen_t'(1);
-            blk_log2 = 3'd0;
-          end
-        endcase
+        blk_len = mem_spatz_req.op_mem.blk_len == '0 ? vlen_t'(1) :
+                  mem_spatz_req.op_mem.blk_len;
         // vd2
         data_elem_idx = ({mem_counter_q[port][$bits(vlen_t)-1:MAXEW] << $clog2(NrMemPorts),
                           mem_counter_q[port][int'(MAXEW)-1:0]} + (port << MAXEW)) >> mem_spatz_req.vtype.vsew;
 
-        blk_mask = (vlen_t'(1) << blk_log2) - 1;
-        blk_elem_off = data_elem_idx & blk_mask;
+        blk_elem_off = data_elem_idx % blk_len;
 
         //  how many elements per MemDataWidthB beat?
         elems_per_beat = MemDataWidthB >> mem_spatz_req.vtype.vsew;
@@ -848,7 +812,7 @@ module spatz_vlsu
         data_elem_idx_start = ({mem_counter_d[port][$bits(vlen_t)-1:MAXEW] << $clog2(NrMemPorts),
                                 mem_counter_d[port][int'(MAXEW)-1:0]} + (port << MAXEW)) >> mem_spatz_req.vtype.vsew;
 
-        blk_idx_start = data_elem_idx_start >> blk_log2;
+        blk_idx_start = data_elem_idx_start / blk_len;
 
         mem_idx_counter_d[port] = blk_idx_start << mem_spatz_req.op_mem.ew;
       end else begin
