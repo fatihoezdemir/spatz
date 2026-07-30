@@ -43,7 +43,7 @@ typedef enum { INT64 = 8, INT32 = 4, INT16 = 2, INT8 = 1 } idx_precision_t;
  * @var gemm_layer_struct::expand
  * Use expanding DOTP instructions
  */
-typedef struct dq_gemm_layer_struct {
+typedef struct vq_gemm_layer_struct {
   uint32_t M;
   uint32_t M_p;
   uint32_t N;
@@ -71,7 +71,7 @@ typedef struct dq_gemm_layer_struct {
   uint32_t CB1_N;  // number of centroids
   uint32_t CB1_D;  // centroid dimension
 
-  // This kernel expects 8-bit indices (EI8) and CB_D = 8
+  // This kernel expects 8-bit indices (EI8). CB*_D configures vsetblklen.
   uint8_t  CB0_IDX_WIDTH; // in byte
   uint8_t  CB1_IDX_WIDTH;
-} dq_gemm_layer;
+} vq_gemm_layer;
