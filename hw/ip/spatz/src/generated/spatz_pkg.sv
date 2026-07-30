@@ -179,6 +179,7 @@ package spatz_pkg;
     logic vm;
     logic is_load;
     vew_e ew;
+    vlen_t blk_len;
   } op_mem_t;
 
   typedef struct packed {
