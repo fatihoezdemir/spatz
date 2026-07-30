@@ -284,8 +284,13 @@ module spatz_vfu
         vl_d = vl_q + nr_elem_word;
     end
 
-    // An instruction finished execution
-    if ((result_tag.last && &(result_valid | ~pending_results) && reduction_state_q inside {Reduction_NormalExecution, Reduction_Wait}) || reduction_done) begin
+    // An instruction finished execution.
+    // A non-reduction instruction retires on its last result, whatever the
+    // reduction FSM is doing: its results can still be draining out of the FPU
+    // pipeline after a following reduction has been admitted and left
+    // Reduction_Wait, and gating on the FSM state would drop its response.
+    // Reductions retire through reduction_done instead.
+    if ((result_tag.last && &(result_valid | ~pending_results) && !result_tag.reduction) || reduction_done) begin
       vfu_rsp_o.id      = result_tag.id;
       vfu_rsp_o.rd      = result_tag.vd_addr[GPRWidth-1:0];
       vfu_rsp_o.wb      = result_tag.wb;
