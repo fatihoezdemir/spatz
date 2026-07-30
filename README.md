@@ -5,85 +5,56 @@
 
 ## Local updates: VLXBLK custom instruction support
 
-This branch includes local changes for newly added `vlxblk*` custom vector instructions and the software/kernel support around them.
+This branch adds `vlxblk*` custom vector loads for block-structured indexed
+accesses, together with software benchmarks for vector-quantized kernels.
 
-### What changed
+The block length is no longer encoded in the load instruction.  Software first
+programs it with:
 
-- **LLVM support**
-  - Added inline assembly recognition for the new `vlxblk*` instructions.
-  - Relevant changes are in:
-    - `sw/toolchain/llvm-project`
-    - `RISCVInstrFormatsV.td`
-    - `RISCVInstrInfoV.td`
+```asm
+vsetblklen rs1
+```
 
-- **riscv-opcodes support**
-  - Added opcode descriptions for the new `vlxblk*` instructions so that `riscv_instr.sv` and related generated files can be reproduced through the opcode toolchain.
+and then uses the generic indexed block loads:
 
-- **Environment script**
-  - `util/iis-env.sh` was updated to support a **local LLVM installation**.
+```asm
+vlxblkei8.v
+vlxblkei16.v
+```
 
-- **Software kernel**
-  - Added `hp-dqmatmul`: a vector dequantized matrix multiplication kernel using the new `vlxblk*` instructions.
+This keeps the opcode space independent of the supported block lengths.  The
+current benchmark kernels use block lengths 4, 8, and 16.
 
-### How to use
+### Added software
 
-The new instructions depend on the local changes in both **LLVM** and **riscv-opcodes**.
+The VQ benchmark work lives under:
 
-Run the following from the repository root:
+```text
+sw/spatzBenchmarks/hp-vqmatmul
+sw/spatzBenchmarks/hp-vqgemv
+sw/spatzBenchmarks/hp-vqdotp
+```
+
+The benchmarks compare RVV and VLXBLK implementations for fused and
+materialized VQ GEMM/GEMV, plus K-block VQDOTP kernels for column-style VQ
+layouts.
+
+### Run VQ benchmarks
+
+Create or refresh the simulator-aware software build:
 
 ```bash
-# set env properly
 source util/iis-env.sh
-# update opcodes
-make init
-# clone customed LLVM
-make sw/toolchain/llvm-project
-# build LLVM
-make tc-llvm
+make -f benchmarks.mk refresh-vsim
 ```
 
-The local LLVM toolchain will be installed to:
+Then run a benchmark from the repository root:
 
-```tcl
-spatz/build/llvm
+```bash
+make -f benchmarks.mk run-vqgemv-vlxblk-fused N=128 K=32 BLKLEN=8
+make -f benchmarks.mk run-vqgemm-vlxblk-fused M=32 N=128 K=32 BLKLEN=8
+make -f benchmarks.mk run-vqdotp-vlxblk N=128 K=128 BLKLEN=4
 ```
-
-### Added software: hp-dqmatmul
-
-A new software kernel was added for vector dequantized matrix multiplication using the new instructions.
-
-Path:
-
-```tcl
-sw/spatzBenchmarks/hp-dqmatmul
-```
-
-### Generate input data (Optional)
-
-Provided M32_N32_K32, M32_N128_K32, and M128_N128_K128 data.
-
-```tcl
-cd sw/spatzBenchmarks/hp-dqmatmul
-python3 script/gen_data.py -c script/dqmatmul.json
-```
-
-### Run simulation
-```tcl
-cd hw/system/spatz_cluster
-make clean && make sw.vsim -B
-```
-
-Run without GUI:
-
-```tcl
-bin/spatz_cluster.vsim ./sw/build/spatzBenchmarks/test-spatzBenchmarks-hp-dqmatmul_M32_N128_K32
-```
-## Instruction encoding note
-
-The current vlxblk* instructions use custom-2 opcodes.
-
-At the moment, the block size is hardcoded in the instruction encoding.
-In a future version, this should be generalized so that the block size is passed through a register or another configurable mechanism.
 
 ---
 
